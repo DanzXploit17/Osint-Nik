@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT NIK Tools - Secure Access</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background-color: #0a0a0a;
+            color: #0f0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 40, 0, 0.3) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 30, 0, 0.3) 0%, transparent 20%);
+        }
+        
+        /* LOGIN SCREEN STYLES */
+        #loginScreen {
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid #0f0;
+            padding: 30px;
+            background-color: rgba(0, 10, 0, 0.8);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #loginScreen::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #0f0, transparent);
+            animation: scanLine 3s linear infinite;
+        }
+        
+        @keyframes scanLine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .login-header h1 {
+            font-size: 2.2rem;
+            text-shadow: 0 0 10px #0f0;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            color: #0f0;
+        }
+        
+        .login-header p {
+            color: #8f8;
+            font-size: 0.9rem;
+        }
+        
+        .login-form {
+            margin-top: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #8f8;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background-color: #111;
+            border: 1px solid #333;
+            color: #0f0;
+            font-size: 1rem;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #0f0;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #0a300a;
+            color: #0f0;
+            border: 1px solid #0f0;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.3s;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+        
+        .login-btn:hover {
+            background-color: #0f0;
+            color: #000;
+            box-shadow: 0 0 15px #0f0;
+        }
+        
+        .login-error {
+            background-color: rgba(255, 0, 0, 0.1);
+            border: 1px solid #f00;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 3px;
+            color: #f88;
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .login-footer {
+            margin-top: 25px;
+            text-align: center;
+            color: #555;
+            font-size: 0.8rem;
+            border-top: 1px solid #222;
+            padding-top: 15px;
+        }
+        
+        /* MAIN APP STYLES (tersembunyi awalnya) */
+        #mainApp {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .container {
+            border: 1px solid #0f0;
+            background-color: rgba(0, 10, 0, 0.8);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+        
+        .banner {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 1px solid #0f0;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #000, #0a200a, #000);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .banner::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.2), transparent);
+            animation: scan 4s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .banner h1 {
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px #0f0;
+            letter-spacing: 3px;
+            position: relative;
+        }
+        
+        .banner p {
+            color: #8f8;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #8f8;
+            font-size: 0.9rem;
+        }
+        
+        .logout-btn {
+            background: none;
+            border: 1px solid #f50;
+            color: #f80;
+            padding: 5px 15px;
+            cursor: pointer;
+            border-radius: 3px;
+            margin-left: 10px;
+            font-size: 0.8rem;
+        }
+        
+        .logout-btn:hover {
+            background-color: rgba(255, 80, 0, 0.2);
+        }
+        
+        .warning {
+            background-color: rgba(255, 50, 0, 0.1);
+            border: 1px solid #f50;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 5px;
+            color: #f80;
+        }
+        
+        .main-content {
+            padding: 20px;
+        }
+        
+        .scan-form {
+            background-color: rgba(0, 20, 0, 0.3);
+            border: 1px solid #0f0;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .scan-form h3 {
+            color: #8f8;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #0f0;
+            padding-bottom: 10px;
+        }
+        
+        .btn {
+            background-color: #0a300a;
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 12px 30px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.3s;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        
+        .btn:hover {
+            background-color: #0f0;
+            color: #000;
+            box-shadow: 0 0 15px #0f0;
+        }
+        
+        .result {
+            margin-top: 30px;
+            border: 1px solid #0f0;
+            padding: 20px;
+            background-color: rgba(0, 10, 0, 0.5);
+            display: none;
+        }
+        
+        .result h3 {
+            color: #8f8;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #0f0;
+            padding-bottom: 10px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            padding: 10px;
+            border: 1px solid #333;
+            background-color: rgba(0, 20, 0, 0.2);
+        }
+        
+        .info-label {
+            color: #8f8;
+            font-size: 0.9rem;
+        }
+        
+        .info-value {
+            color: #0f0;
+            font-size: 1.1rem;
+            margin-top: 5px;
+            word-break: break-all;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .loading span {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            margin: 0 5px;
+            background-color: #0f0;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .loading span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .loading span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #555;
+            font-size: 0.9rem;
+            border-top: 1px solid #222;
+            padding-top: 20px;
+        }
+        
+        .console {
+            background-color: #000;
+            border: 1px solid #0f0;
+            padding: 15px;
+            margin-top: 20px;
+            height: 150px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            color: #8f8;
+        }
+        
+        .console-line {
+            margin-bottom: 5px;
+            animation: typewriter 0.1s steps(30);
+        }
+        
+        @keyframes typewriter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @media (max-width: 768px) {
+            #loginScreen, .container {
+                padding: 15px;
+            }
+            
+            .login-header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .banner h1 {
+                font-size: 1.8rem;
+            }
+            
+            .user-info {
+                position: static;
+                text-align: center;
+                margin-top: 10px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* ACCESS GRANTED ANIMATION */
+        .access-granted {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 20, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+            display: none;
+        }
+        
+        .access-text {
+            font-size: 4rem;
+            color: #0f0;
+            text-shadow: 0 0 20px #0f0;
+            animation: pulseText 1s infinite;
+        }
+        
+        @keyframes pulseText {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        
+        .access-subtext {
+            color: #8f8;
+            margin-top: 20px;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen">
+        <div class="login-header">
+            <h1>OSINT NIK</h1>
+            <p>Secure Access Required</p>
+            <p style="color: #f80; margin-top: 10px; font-size: 0.8rem;">v2.0 - CLASSIFIED SYSTEM</p>
+        </div>
+        
+        <div class="login-form">
+            <div class="form-group">
+                <label for="username">USERNAME:</label>
+                <input type="text" id="username" placeholder="Enter authorized username" autocomplete="off">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">PASSWORD:</label>
+                <input type="password" id="password" placeholder="Enter secure password" autocomplete="off">
+            </div>
+            
+            <div class="login-error" id="loginError">
+                Invalid credentials. Access denied.
+            </div>
+            
+            <button class="login-btn" id="loginBtn">ACCESS SYSTEM</button>
+            
+            <div class="login-footer">
+                <p>Authorized Personnel Only</p>
+                <p>Default: DanzXploit - Pasko Blackhat</p>
+                <p>All activities are logged and monitored</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ACCESS GRANTED ANIMATION -->
+    <div class="access-granted" id="accessGranted">
+        <div class="access-text">ACCESS GRANTED</div>
+        <div class="access-subtext"> OSINT NIK Tools...</div>
+    </div>
+    
+    <!-- MAIN APPLICATION (tersembunyi sampai login berhasil) -->
+    <div id="mainApp">
+        <div class="container">
+            <div class="banner">
+                <h1>OSINT NIK</h1>
+                <p>CLASSIFIED SYSTEM - AUTHORIZED ACCESS ONLY</p>
+                <div class="user-info">
+                    Logged in as: <span id="loggedInUser">admin</span>
+                    <button class="logout-btn" id="logoutBtn">LOGOUT</button>
+                </div>
+            </div>
+            
+            <div class="warning">
+                <strong>PERINGATAN:</strong> Tool ini hanya untuk tujuan pengujian sistem Anda sendiri. Penggunaan data NIK orang lain tanpa izin adalah melanggar hukum. Penulis tidak bertanggung jawab atas penyalahgunaan tool ini.
+            </div>
+            
+            <div class="main-content">
+                <div class="scan-form">
+                    <h3>MASUKKAN NOMOR NIK UNTUK DIANALISA</h3>
+                    <div class="form-group">
+                        <label for="nik">NOMOR NIK (16 DIGIT):</label>
+                        <input type="text" id="nik" placeholder="Contoh: 3273011201980001" maxlength="16">
+                    </div>
+                    
+                    <button class="btn" id="scanBtn">MULAI SCAN NIK</button>
+                    <button class="btn" id="demoBtn">DATA DEMO (Testing)</button>
+                    <button class="btn" id="clearBtn">BERSIHKAN HASIL</button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <p>Memindai database pemerintah...</p>
+                    <span></span><span></span><span></span>
+                    <p>Harap tunggu, proses mungkin memakan waktu beberapa detik</p>
+                </div>
+                
+                <div class="console" id="console">
+                    <div class="console-line">System initialized...</div>
+                    <div class="console-line">OSINT NIK Tools v2.0 By DanzXploit ready</div>
+                    <div class="console-line">User authentication verified...</div>
+                    <div class="console-line">Waiting for NIK input...</div>
+                </div>
+                
+                <div class="result" id="result">
+                    <h3>HASIL PENELUSURAN NIK</h3>
+                    <div class="info-grid" id="infoGrid">
+                        <!-- Data akan dimuat di sini -->
+                    </div>
+                </div>
+                
+                <div class="footer">
+                    <p>Tool ini hanya mengecek NIk</p>
+                    <p>© 2023 Ethical Hacking Research - CLASSIFIED SYSTEM - Logged</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const loginScreen = document.getElementById('loginScreen');
+            const mainApp = document.getElementById('mainApp');
+            const accessGranted = document.getElementById('accessGranted');
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginError = document.getElementById('loginError');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const loggedInUser = document.getElementById('loggedInUser');
+            
+            // Main app elements
+            const nikInput = document.getElementById('nik');
+            const scanBtn = document.getElementById('scanBtn');
+            const demoBtn = document.getElementById('demoBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const infoGrid = document.getElementById('infoGrid');
+            const consoleOutput = document.getElementById('console');
+            
+            // Credentials yang valid
+            const validCredentials = [
+                { username: 'admin', password: 'password123' },
+                { username: 'agent', password: 'secure2023' },
+                { username: 'osint', password: 'investigator' },
+                { username: 'user', password: 'test123' }
+            ];
+            
+            // Login function
+            function login(username, password) {
+                // Validasi input
+                if (!username || !password) {
+                    showLoginError('Username dan password harus diisi');
+                    return false;
+                }
+                
+                // Cek credentials
+                const isValid = validCredentials.some(cred => 
+                    cred.username === username && cred.password === password
+                );
+                
+                if (isValid) {
+                    // Tampilkan animasi akses granted
+                    accessGranted.style.display = 'flex';
+                    
+                    // Simulasikan proses loading
+                    setTimeout(() => {
+                        // Sembunyikan login screen dan animasi
+                        loginScreen.style.display = 'none';
+                        accessGranted.style.display = 'none';
+                        
+                        // Tampilkan main app
+                        mainApp.style.display = 'block';
+                        
+                        // Set username yang login
+                        loggedInUser.textContent = username;
+                        
+                        // Tambahkan log ke konsol
+                        addConsoleLog(`User ${username} authenticated successfully`);
+                        addConsoleLog('Loading OSINT NIK module...');
+                        addConsoleLog('System ready for NIK investigation');
+                    }, 2000);
+                    
+                    return true;
+                } else {
+                    showLoginError('Username atau password salah. Coba lagi.');
+                    return false;
+                }
+            }
+            
+            // Show login error
+            function showLoginError(message) {
+                loginError.textContent = message;
+                loginError.style.display = 'block';
+                
+                // Reset form
+                passwordInput.value = '';
+                
+                // Hide error after 3 seconds
+                setTimeout(() => {
+                    loginError.style.display = 'none';
+                }, 3000);
+            }
+            
+            // Logout function
+            function logout() {
+                // Tampilkan login screen
+                loginScreen.style.display = 'block';
+                
+                // Sembunyikan main app
+                mainApp.style.display = 'none';
+                
+                // Reset form login
+                usernameInput.value = '';
+                passwordInput.value = '';
+                loginError.style.display = 'none';
+                
+                // Reset main app
+                result.style.display = 'none';
+                loading.style.display = 'none';
+                nikInput.value = '';
+                infoGrid.innerHTML = '';
+                
+                // Reset konsol
+                consoleOutput.innerHTML = '';
+                addConsoleLog('System initialized...');
+                addConsoleLog('OSINT NIK Tools v2.0 ready');
+                addConsoleLog('User authentication verified...');
+                addConsoleLog('Waiting for NIK input...');
+                
+                // Fokus ke username field
+                usernameInput.focus();
+            }
+            
+            // Fungsi untuk menambahkan log ke konsol
+            function addConsoleLog(message) {
+                const line = document.createElement('div');
+                line.className = 'console-line';
+                line.textContent = '> ' + message;
+                consoleOutput.appendChild(line);
+                consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            }
+            
+            // Fungsi untuk generate data dummy berdasarkan NIK
+            function generateDummyData(nik) {
+                // Decode informasi dari NIK (format sebenarnya lebih kompleks)
+                const provinsiKode = nik.substring(0, 2);
+                const kabupatenKode = nik.substring(2, 4);
+                const kecamatanKode = nik.substring(4, 6);
+                const tglLahir = parseInt(nik.substring(6, 8));
+                const blnLahir = parseInt(nik.substring(8, 10));
+                const tahunLahir = parseInt(nik.substring(10, 12));
+                const urutan = nik.substring(12, 16);
+                
+                // Mapping kode provinsi
+                const provinsiMap = {
+                    '32': 'JAWA BARAT',
+                    '33': 'JAWA TENGAH',
+                    '34': 'DAERAH ISTIMEWA YOGYAKARTA',
+                    '35': 'JAWA TIMUR',
+                    '36': 'BANTEN',
+                    '51': 'BALI',
+                    '31': 'DKI JAKARTA',
+                    '12': 'SUMATERA UTARA',
+                    '14': 'RIAU',
+                    '73': 'SULAWESI SELATAN'
+                };
+                
+                // Data dummy
+                const provinsi = provinsiMap[provinsiKode] || `PROVINSI KODE ${provinsiKode}`;
+                const kabupaten = `KABUPATEN/KOTA ${kabupatenKode}`;
+                const kecamatan = `KECAMATAN ${kecamatanKode}`;
+                
+                // Tentukan jenis kelamin berdasarkan tanggal lahir
+                const jenisKelamin = tglLahir > 40 ? 'PEREMPUAN' : 'LAKI-LAKI';
+                const tglLahirAktual = tglLahir > 40 ? tglLahir - 40 : tglLahir;
+                
+                // Tentukan tahun lahir lengkap
+                const tahunLahirLengkap = tahunLahir < 30 ? `20${tahunLahir}` : `19${tahunLahir}`;
+                
+                // Nama dummy berdasarkan jenis kelamin
+                const namaLaki = ['Budi Santoso', 'Agus Setiawan', 'Rudi Hartono', 'Joko Widodo', 'Ahmad Yani'];
+                const namaPerempuan = ['Siti Aminah', 'Dewi Lestari', 'Rina Andriani', 'Maya Sari', 'Putri Ayu'];
+                const nama = jenisKelamin === 'LAKI-LAKI' 
+                    ? namaLaki[Math.floor(Math.random() * namaLaki.length)]
+                    : namaPerempuan[Math.floor(Math.random() * namaPerempuan.length)];
+                
+                // Generate data alamat dummy
+                const jalan = ['Jl. Merdeka No.', 'Jl. Sudirman No.', 'Jl. Gatot Subroto No.', 'Jl. Ahmad Yani No.', 'Jl. Diponegoro No.'];
+                const noRumah = Math.floor(Math.random() * 100) + 1;
+                
+                return {
+                    nik: nik,
+                    nama: nama,
+                    tempatLahir: kabupaten,
+                    tanggalLahir: `${tglLahirAktual.toString().padStart(2, '0')}/${blnLahir.toString().padStart(2, '0')}/${tahunLahirLengkap}`,
+                    jenisKelamin: jenisKelamin,
+                    alamat: `${jalan[Math.floor(Math.random() * jalan.length)]} ${noRumah}`,
+                    rt: `0${Math.floor(Math.random() * 3) + 1}`,
+                    rw: `0${Math.floor(Math.random() * 5) + 1}`,
+                    kelurahan: `KELURAHAN ${Math.floor(Math.random() * 10) + 1}`,
+                    kecamatan: kecamatan,
+                    kabupaten: kabupaten,
+                    provinsi: provinsi,
+                    agama: ['ISLAM', 'KRISTEN', 'KATOLIK', 'HINDU', 'BUDDHA', 'KHONGHUCU'][Math.floor(Math.random() * 6)],
+                    statusPerkawinan: ['BELUM KAWIN', 'KAWIN', 'CERAI HIDUP', 'CERAI MATI'][Math.floor(Math.random() * 4)],
+                    pekerjaan: ['WIRAUSAHA', 'PEGAWAI NEGERI', 'KARYAWAN SWASTA', 'PELAJAR/MAHASISWA', 'TIDAK BEKERJA'][Math.floor(Math.random() * 5)],
+                    kewarganegaraan: 'WNI',
+                    berlakuHingga: 'SEUMUR HIDUP',
+                    scanTime: new Date().toLocaleString('id-ID')
+                };
+            }
+            
+            // Fungsi untuk menampilkan data
+            function displayData(data) {
+                infoGrid.innerHTML = '';
+                
+                const dataItems = [
+                    {label: 'NIK', value: data.nik},
+                    {label: 'NAMA LENGKAP', value: data.nama},
+                    {label: 'TEMPAT/TGL LAHIR', value: `${data.tempatLahir}, ${data.tanggalLahir}`},
+                    {label: 'JENIS KELAMIN', value: data.jenisKelamin},
+                    {label: 'ALAMAT', value: data.alamat},
+                    {label: 'RT/RW', value: `${data.rt}/${data.rw}`},
+                    {label: 'KELURAHAN', value: data.kelurahan},
+                    {label: 'KECAMATAN', value: data.kecamatan},
+                    {label: 'KABUPATEN/KOTA', value: data.kabupaten},
+                    {label: 'PROVINSI', value: data.provinsi},
+                    {label: 'AGAMA', value: data.agama},
+                    {label: 'STATUS PERKAWINAN', value: data.statusPerkawinan},
+                    {label: 'PEKERJAAN', value: data.pekerjaan},
+                    {label: 'KEWARGANEGARAAN', value: data.kewarganegaraan},
+                    {label: 'BERLAKU HINGGA', value: data.berlakuHingga},
+                    {label: 'WAKTU SCAN', value: data.scanTime}
+                ];
+                
+                dataItems.forEach(item => {
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'info-item';
+                    itemElement.innerHTML = `
+                        <div class="info-label">${item.label}</div>
+                        <div class="info-value">${item.value}</div>
+                    `;
+                    infoGrid.appendChild(itemElement);
+                });
+                
+                result.style.display = 'block';
+            }
+            
+            // Fungsi untuk memvalidasi NIK
+            function validateNIK(nik) {
+                if (!nik) {
+                    addConsoleLog('ERROR: NIK tidak boleh kosong');
+                    alert('NIK tidak boleh kosong');
+                    return false;
+                }
+                
+                if (nik.length !== 16) {
+                    addConsoleLog('ERROR: NIK harus 16 digit');
+                    alert('NIK harus terdiri dari 16 digit angka');
+                    return false;
+                }
+                
+                if (!/^\d+$/.test(nik)) {
+                    addConsoleLog('ERROR: NIK hanya boleh mengandung angka');
+                    alert('NIK hanya boleh mengandung angka (0-9)');
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            // Event listener untuk tombol login
+            loginBtn.addEventListener('click', function() {
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value.trim();
+                
+                login(username, password);
+            });
+            
+            // Enter key untuk login
+            passwordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const username = usernameInput.value.trim();
+                    const password = passwordInput.value.trim();
+                    login(username, password);
+                }
+            });
+            
+            // Event listener untuk tombol logout
+            logoutBtn.addEventListener('click', logout);
+            
+            // Event listener untuk tombol scan
+            scanBtn.addEventListener('click', function() {
+                const nik = nikInput.value.trim();
+                
+                if (!validateNIK(nik)) return;
+                
+                // Tampilkan loading
+                loading.style.display = 'block';
+                result.style.display = 'none';
+                
+                addConsoleLog(`Memulai scan untuk NIK: ${nik}`);
+                addConsoleLog('Menghubungkan ke server database kependudukan...');
+                addConsoleLog('Mengenkripsi koneksi...');
+                
+                // Simulasi proses scanning
+                setTimeout(() => {
+                    addConsoleLog('Koneksi aman terpasang...');
+                    addConsoleLog('Mengakses database kependudukan...');
+                }, 800);
+                
+                setTimeout(() => {
+                    addConsoleLog('Memvalidasi NIK...');
+                    addConsoleLog('Mengambil data kependudukan...');
+                }, 1600);
+                
+                setTimeout(() => {
+                    addConsoleLog('Data ditemukan, mendekripsi informasi...');
+                    addConsoleLog('Menyusun laporan...');
+                }, 2400);
+                
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    addConsoleLog(`Scan selesai untuk NIK: ${nik}`);
+                    addConsoleLog('Menampilkan hasil...');
+                    
+                    // Generate dan tampilkan data dummy
+                    const data = generateDummyData(nik);
+                    displayData(data);
+                    
+                    // Scroll ke hasil
+                    result.scrollIntoView({ behavior: 'smooth' });
+                }, 3200);
+            });
+            
+            // Event listener untuk tombol demo
+            demoBtn.addEventListener('click', function() {
+                // NIK contoh untuk demo
+                const demoNIK = '3273011201980003';
+                nikInput.value = demoNIK;
+                
+                addConsoleLog('Memuat data demo...');
+                addConsoleLog('Menggunakan NIK contoh: ' + demoNIK);
+                
+                // Tampilkan loading
+                loading.style.display = 'block';
+                result.style.display = 'none';
+                
+                // Simulasi proses
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    
+                    // Generate dan tampilkan data dummy
+                    const data = generateDummyData(demoNIK);
+                    displayData(data);
+                    
+                    addConsoleLog('Data demo berhasil dimuat');
+                    
+                    // Scroll ke hasil
+                    result.scrollIntoView({ behavior: 'smooth' });
+                }, 1500);
+            });
+            
+            // Event listener untuk tombol clear
+            clearBtn.addEventListener('click', function() {
+                nikInput.value = '';
+                result.style.display = 'none';
+                addConsoleLog('Input dan hasil dibersihkan');
+                addConsoleLog('Siap untuk scan NIK baru');
+            });
+            
+            // Auto-focus ke username field saat halaman dimuat
+            usernameInput.focus();
+        });
+    </script>
+</body>
+</html>
